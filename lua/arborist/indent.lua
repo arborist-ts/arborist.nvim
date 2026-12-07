@@ -51,6 +51,7 @@ function M.indentexpr()
 
   -- Walk ancestors, accumulate indent
   local indent, sw, seen = 0, vim.fn.shiftwidth(), {}
+  local saw_begin = false
   while node do
     local srow, _, erow = node:range()
     local c = cap[node:id()]
@@ -63,12 +64,20 @@ function M.indentexpr()
       local immediate = begin_meta and begin_meta["indent.immediate"]
       local same_line = begin_meta and begin_meta["indent.start_at_same_line"]
       if c["indent.begin"] and (srow ~= erow or is_in_err or immediate) and (srow ~= lnum - 1 or same_line) then
-        indent = indent + sw; did = true
+        indent = indent + sw; did = true; saw_begin = true
       end
       if did then seen[srow] = true end
     end
     node = node:parent()
   end
+
+  -- A tree-sitter parse of a half-typed block cannot answer this question: the
+  -- opener (do_block/method/if/...) sits inside ERROR nodes, so no
+  -- @indent.begin is found anywhere up the chain and a bare 0 here would flush
+  -- the line to column 0 — losing an indent the user already had.
+  -- Returning -1 keeps whatever 'indentexpr' from the filetype indent script
+  -- or 'autoindent' produced instead of guessing.
+  if indent == 0 and not saw_begin then return -1 end
 
   return indent
 end
