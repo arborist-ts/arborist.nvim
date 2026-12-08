@@ -58,11 +58,19 @@ local function enable(buf)
   -- debugger launch failure.
   if vim.bo[buf].buftype ~= "" then return end
   local lang = vim.treesitter.language.get_lang(vim.bo[buf].filetype)
-  local disable = require("arborist.config").values.disable or {}
+  local cfg = require("arborist.config")
+  local disable = cfg.values.disable or {}
   if not (lang and vim.tbl_contains(disable.highlight or {}, lang)) then
     pcall(vim.treesitter.start, buf)
   end
-  if lang and not vim.tbl_contains(disable.indent or {}, lang) then
+  -- Indentation. Left unset this is cautious auto: a filetype indent script
+  -- (indent/<ft>.vim) that already set 'indentexpr' keeps it, because a
+  -- text-based indentexpr copes with the half-typed buffers a tree-sitter
+  -- parse cannot handle yet (it sees ERROR nodes instead of the block).
+  -- indent = true is assertive (take over even then); indent = false leaves
+  -- tree-sitter indentation off entirely.
+  local want_indent = cfg.values.indent and lang and not vim.tbl_contains(disable.indent or {}, lang)
+  if want_indent and (cfg.indent_explicit or vim.bo[buf].indentexpr == "") then
     local q = require("arborist.query_safe").safe_get(lang, "indents")
     if q and #q.captures > 0 then
       vim.bo[buf].indentexpr = "v:lua.require'arborist.indent'.indentexpr()"
