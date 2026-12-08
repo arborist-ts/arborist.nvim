@@ -17,6 +17,7 @@
 --- @field overrides table<string, {url: string, location?: string}> Extra parser overrides
 --- @field concurrency integer? Max parallel repo installs (nil = unlimited)
 --- @field fold boolean Tree-sitter folding — unset: cautious auto, true: assertive, false: off
+--- @field indent boolean Tree-sitter indentation — unset: cautious auto, true: assertive, false: off
 --- @field disable arborist.DisableConfig Per-feature, per-lang opt-out
 
 --- @type arborist.Config
@@ -51,6 +52,14 @@ local defaults = {
   -- foldlevel once per window but never touches foldenable. Per-lang opt-out
   -- via disable.fold.
   fold = true,
+  -- Tree-sitter indentation. Left unset, arborist installs indentexpr only on
+  -- buffers that do not already have one, so a language with its own
+  -- indent/<ft>.vim (Ruby via vim-ruby, Python, …) keeps it: a text-based
+  -- indentexpr copes with the half-typed buffers a tree-sitter parse cannot
+  -- represent yet, where the tree holds ERROR nodes instead of the block being
+  -- typed. Set indent=true to take over unconditionally, indent=false to leave
+  -- tree-sitter indentation off. Per-lang opt-out via disable.indent.
+  indent = true,
   -- Per-lang opt-out for tree-sitter features. Useful when a parser's
   -- highlights/indents/folds misbehave for a given filetype (e.g. markdown
   -- indent, csv highlighting on huge files). Buffer-local overrides remain
@@ -69,11 +78,16 @@ M.values = vim.deepcopy(defaults)
 --- cautious-auto default (unset) from an explicit `fold = true` (assertive).
 M.fold_explicit = false
 
+--- Whether the user explicitly passed `indent` to setup(). Distinguishes the
+--- cautious-auto default (unset) from an explicit `indent = true` (assertive).
+M.indent_explicit = false
+
 --- Merge user options into config. Validates values.
 --- @param opts? table
 function M.setup(opts)
   M.values = vim.tbl_deep_extend("force", vim.deepcopy(defaults), opts or {})
   M.fold_explicit = opts ~= nil and opts.fold ~= nil
+  M.indent_explicit = opts ~= nil and opts.indent ~= nil
   assert(valid_cadence[M.values.update_cadence],
     "[arborist] invalid update_cadence: " .. tostring(M.values.update_cadence))
 end

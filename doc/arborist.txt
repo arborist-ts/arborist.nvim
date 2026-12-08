@@ -228,6 +228,33 @@ fold ~
           fold = false,
         })
 <
+                                                        *arborist.indent*
+indent ~
+    Type: `boolean`, Default: `true` (cautious auto — see below)
+
+    Tree-sitter indentation. For every buffer whose language has a bundled
+    `indents` query, arborist sets `indentexpr` to its tree-sitter
+    evaluator.
+
+    Left unset, arborist only installs `indentexpr` on a buffer that does
+    not already have one. A filetype indent script (`indent/<ft>.vim`, e.g.
+    Ruby via vim-ruby, or Python) therefore keeps its own `indentexpr`: it
+    is text-based and copes with half-typed buffers, where the tree-sitter
+    parse of an unfinished block contains error nodes instead of the
+    block itself and no `@indent.begin` capture is found.
+
+    Three states:
+      - left unset — cautious auto: take over only when no filetype
+        indent script set `indentexpr` for the buffer.
+      - `indent = true` — assertive: always install `indentexpr`.
+      - `indent = false` — leave tree-sitter indentation off.
+
+    Use `disable.indent` to opt out of indentation for specific languages.
+    >lua
+        require("arborist").setup({
+          indent = true,
+        })
+<
                                                        *arborist.disable*
 disable ~
     Type: `{highlight?: string[], indent?: string[], fold?: string[]}`,

@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+### Changed
+- **Tree-sitter indent defers to a filetype indent script.** Left unset,
+  `indentexpr` is only installed on buffers that do not already have one, so a
+  language with its own `indent/<ft>.vim` (Ruby via vim-ruby, Python, …) keeps
+  its text-based `indentexpr` — which copes with half-typed buffers, where the
+  tree-sitter parse of an unfinished block holds error nodes instead of the
+  block and no `@indent.begin` capture is found. Same three states as `fold`:
+  left unset is cautious auto; `indent = true` takes over unconditionally;
+  `indent = false` turns tree-sitter indentation off. Per-language opt-out via
+  `disable.indent` still applies.
+
 ### Added
 - **Tree-sitter folding** (#19), on by default. For buffers whose language has
   a bundled `folds` query, arborist sets `foldmethod=expr` and `foldexpr` — the
